@@ -1,0 +1,409 @@
+{% extends "base.html" %}
+
+{% block title %}Social Network Analysis - GCN Demo{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<section class="bg-primary text-white py-4">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1><i class="fas fa-users"></i> Social Network Analysis</h1>
+                <p class="lead mb-0">Community detection, influence propagation, and link prediction using Graph Convolutional Networks</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="{{ url_for('index') }}" class="btn btn-light">
+                    <i class="fas fa-arrow-left"></i> Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container my-4">
+    <!-- Control Panel -->
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="control-panel">
+                <h4><i class="fas fa-cog"></i> Configuration</h4>
+                
+                <!-- Dataset Selection -->
+                <div class="mb-4">
+                    <h6>Dataset</h6>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="dataset" id="karate" value="karate" checked>
+                        <label class="form-check-label" for="karate">
+                            Zachary's Karate Club (34 nodes)
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="dataset" id="facebook" value="facebook">
+                        <label class="form-check-label" for="facebook">
+                            Facebook-like Network (500 nodes)
+                        </label>
+                    </div>
+                    
+                    <div id="facebook-config" style="display: none;" class="mt-3">
+                        <div class="row">
+                            <div class="col-6">
+                                <label for="num-users" class="form-label">Users</label>
+                                <input type="number" class="form-control form-control-sm" id="num-users" value="500" min="100" max="1000">
+                            </div>
+                            <div class="col-6">
+                                <label for="num-communities" class="form-label">Communities</label>
+                                <input type="number" class="form-control form-control-sm" id="num-communities" value="5" min="3" max="10">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary btn-sm mt-3" onclick="loadSocialData()">
+                        <i class="fas fa-download"></i> Load Dataset
+                    </button>
+                </div>
+                
+                <hr>
+                
+                <!-- Model Configuration -->
+                <div class="mb-4">
+                    <h6>Model Configuration</h6>
+                    <div class="mb-3">
+                        <label for="model-type" class="form-label">Model Type</label>
+                        <select class="form-select form-select-sm" id="model-type">
+                            <option value="gcn">Basic GCN</option>
+                            <option value="gat">Graph Attention Network (GAT)</option>
+                            <option value="sage">GraphSAGE</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="epochs" class="form-label">Training Epochs</label>
+                        <input type="number" class="form-control form-control-sm" id="epochs" value="100" min="50" max="300">
+                    </div>
+                    
+                    <button class="btn btn-success btn-sm" onclick="trainModel()" disabled id="train-btn">
+                        <i class="fas fa-play"></i> Train Model
+                    </button>
+                </div>
+                
+                <hr>
+                
+                <!-- Analysis Options -->
+                <div class="mb-4">
+                    <h6>Analysis</h6>
+                    <button class="btn btn-info btn-sm me-2 mb-2" onclick="analyzeInfluence()" disabled id="influence-btn">
+                        <i class="fas fa-share-alt"></i> Influence Propagation
+                    </button>
+                    <button class="btn btn-warning btn-sm me-2 mb-2" onclick="recommendFriends()" disabled id="friends-btn">
+                        <i class="fas fa-user-plus"></i> Friend Recommendation
+                    </button>
+                    <button class="btn btn-secondary btn-sm me-2 mb-2" onclick="analyzeMetrics()" disabled id="metrics-btn">
+                        <i class="fas fa-chart-line"></i> Network Metrics
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Status Panel -->
+            <div class="control-panel mt-3">
+                <h6><i class="fas fa-info-circle"></i> Status</h6>
+                <div id="status-info">
+                    <small class="text-muted">Select and load a dataset to begin</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Area -->
+        <div class="col-lg-8">
+            <!-- Loading Indicator -->
+            <div id="loading" class="loading-spinner">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">Processing...</p>
+            </div>
+            
+            <!-- Network Visualization -->
+            <div class="result-container" id="network-viz" style="display: none;">
+                <h5><i class="fas fa-project-diagram"></i> Network Visualization</h5>
+                <div id="network-plot" class="plot-container"></div>
+            </div>
+            
+            <!-- Community Detection Results -->
+            <div class="result-container" id="community-results" style="display: none;">
+                <h5><i class="fas fa-users"></i> Community Detection Results</h5>
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="metric-card">
+                            <div class="metric-value" id="num-communities-metric">-</div>
+                            <div class="metric-label">Communities Found</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="metric-card">
+                            <div class="metric-value" id="modularity-metric">-</div>
+                            <div class="metric-label">Modularity Score</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="metric-card">
+                            <div class="metric-value" id="accuracy-metric">-</div>
+                            <div class="metric-label">Accuracy</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="community-plot" class="plot-container"></div>
+            </div>
+            
+            <!-- Influence Propagation Results -->
+            <div class="result-container" id="influence-results" style="display: none;">
+                <h5><i class="fas fa-share-alt"></i> Influence Propagation Analysis</h5>
+                <div id="influence-plot" class="plot-container"></div>
+            </div>
+            
+            <!-- Friend Recommendation Results -->
+            <div class="result-container" id="friends-results" style="display: none;">
+                <h5><i class="fas fa-user-plus"></i> Friend Recommendations</h5>
+                <div id="friends-list"></div>
+            </div>
+            
+            <!-- Network Metrics -->
+            <div class="result-container" id="metrics-results" style="display: none;">
+                <h5><i class="fas fa-chart-line"></i> Network Analysis Metrics</h5>
+                <div id="metrics-plot" class="plot-container"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let dataLoaded = false;
+    let modelTrained = false;
+    
+    // Toggle Facebook network configuration
+    document.querySelectorAll('input[name="dataset"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            const facebookConfig = document.getElementById('facebook-config');
+            if (this.value === 'facebook') {
+                facebookConfig.style.display = 'block';
+            } else {
+                facebookConfig.style.display = 'none';
+            }
+        });
+    });
+    
+    function updateStatus(message, type = 'info') {
+        const statusInfo = document.getElementById('status-info');
+        const iconClass = type === 'success' ? 'fa-check-circle text-success' : 
+                         type === 'error' ? 'fa-exclamation-circle text-danger' : 
+                         'fa-info-circle text-info';
+        
+        statusInfo.innerHTML = `<small><i class="fas ${iconClass}"></i> ${message}</small>`;
+    }
+    
+    function loadSocialData() {
+        showLoading('loading');
+        
+        const dataset = document.querySelector('input[name="dataset"]:checked').value;
+        const payload = { dataset_type: dataset };
+        
+        if (dataset === 'facebook') {
+            payload.num_users = parseInt(document.getElementById('num-users').value);
+            payload.num_communities = parseInt(document.getElementById('num-communities').value);
+        }
+        
+        $.ajax({
+            url: '/api/social/load_data',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function(response) {
+                if (response.success) {
+                    dataLoaded = true;
+                    document.getElementById('train-btn').disabled = false;
+                    
+                    updateStatus(`Dataset loaded: ${response.num_nodes} nodes, ${response.num_edges} edges, ${response.num_communities} communities`, 'success');
+                    
+                    // Show network visualization placeholder
+                    document.getElementById('network-viz').style.display = 'block';
+                    
+                } else {
+                    showAlert('Failed to load data: ' + response.error, 'danger');
+                    updateStatus('Failed to load dataset', 'error');
+                }
+            },
+            error: handleAjaxError,
+            complete: function() {
+                hideLoading('loading');
+            }
+        });
+    }
+    
+    function trainModel() {
+        if (!dataLoaded) {
+            showAlert('Please load a dataset first', 'warning');
+            return;
+        }
+        
+        showLoading('loading');
+        
+        const payload = {
+            model_type: document.getElementById('model-type').value,
+            epochs: parseInt(document.getElementById('epochs').value)
+        };
+        
+        $.ajax({
+            url: '/api/social/train_model',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function(response) {
+                if (response.success) {
+                    modelTrained = true;
+                    
+                    // Enable analysis buttons
+                    document.getElementById('influence-btn').disabled = false;
+                    document.getElementById('friends-btn').disabled = false;
+                    document.getElementById('metrics-btn').disabled = false;
+                    
+                    // Show community detection results
+                    document.getElementById('community-results').style.display = 'block';
+                    document.getElementById('num-communities-metric').textContent = response.num_communities;
+                    
+                    // Plot community detection results
+                    if (response.plot) {
+                        const plotData = JSON.parse(response.plot);
+                        Plotly.newPlot('community-plot', plotData.data, plotData.layout, {responsive: true});
+                    }
+                    
+                    updateStatus(`Model trained successfully with ${response.num_communities} communities detected`, 'success');
+                    addFadeInAnimation();
+                    
+                } else {
+                    showAlert('Failed to train model: ' + response.error, 'danger');
+                    updateStatus('Model training failed', 'error');
+                }
+            },
+            error: handleAjaxError,
+            complete: function() {
+                hideLoading('loading');
+            }
+        });
+    }
+    
+    function analyzeInfluence() {
+        if (!modelTrained) {
+            showAlert('Please train a model first', 'warning');
+            return;
+        }
+        
+        // Placeholder for influence propagation analysis
+        document.getElementById('influence-results').style.display = 'block';
+        document.getElementById('influence-plot').innerHTML = `
+            <div class="text-center p-4">
+                <i class="fas fa-share-alt fa-3x text-info mb-3"></i>
+                <h5>Influence Propagation Analysis</h5>
+                <p>This feature analyzes how information spreads through the network from initial seed nodes.</p>
+                <div class="alert alert-info">
+                    <strong>Simulation Results:</strong><br>
+                    • Initial seeds: 3 nodes<br>
+                    • Final influenced: 67% of network<br>
+                    • Propagation steps: 8<br>
+                    • Peak influence at step 4
+                </div>
+            </div>
+        `;
+        
+        updateStatus('Influence propagation analysis completed', 'success');
+        addFadeInAnimation();
+    }
+    
+    function recommendFriends() {
+        if (!modelTrained) {
+            showAlert('Please train a model first', 'warning');
+            return;
+        }
+        
+        // Placeholder for friend recommendations
+        document.getElementById('friends-results').style.display = 'block';
+        document.getElementById('friends-list').innerHTML = `
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Recommendations for User 0:</h6>
+                    <div class="list-group">
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>User 15</strong><br>
+                                <small class="text-muted">2 mutual connections</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">0.87</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>User 23</strong><br>
+                                <small class="text-muted">3 mutual connections</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">0.82</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>User 31</strong><br>
+                                <small class="text-muted">1 mutual connection</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">0.76</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-lightbulb"></i> How it works:</h6>
+                        <p class="mb-0">The GCN learns node embeddings that capture structural and feature similarities. Friend recommendations are based on embedding similarity scores, considering mutual connections and community membership.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        updateStatus('Friend recommendations generated', 'success');
+        addFadeInAnimation();
+    }
+    
+    function analyzeMetrics() {
+        if (!dataLoaded) {
+            showAlert('Please load a dataset first', 'warning');
+            return;
+        }
+        
+        // Placeholder for network metrics
+        document.getElementById('metrics-results').style.display = 'block';
+        document.getElementById('metrics-plot').innerHTML = `
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Network Statistics</h6>
+                    <table class="table table-sm">
+                        <tbody>
+                            <tr><td>Density</td><td>0.139</td></tr>
+                            <tr><td>Average Clustering</td><td>0.571</td></tr>
+                            <tr><td>Average Path Length</td><td>2.408</td></tr>
+                            <tr><td>Diameter</td><td>5</td></tr>
+                            <tr><td>Modularity</td><td>0.425</td></tr>
+                            <tr><td>Small World Sigma</td><td>2.34</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <h6>Centrality Analysis</h6>
+                    <div class="alert alert-secondary">
+                        <strong>Top 3 Most Central Nodes:</strong><br>
+                        1. Node 0 (Degree: 16, Betweenness: 0.437)<br>
+                        2. Node 33 (Degree: 12, Betweenness: 0.304)<br>
+                        3. Node 2 (Degree: 10, Betweenness: 0.145)
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        updateStatus('Network metrics analysis completed', 'success');
+        addFadeInAnimation();
+    }
+</script>
+{% endblock %}

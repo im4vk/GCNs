@@ -1,0 +1,39 @@
+# Complete requirements for full functionality
+# Install these AFTER the basic requirements.txt
+
+# PyTorch Geometric ecosystem (install after torch)
+torch-geometric>=2.3.0
+
+# Advanced graph libraries (may require additional system dependencies)
+# Uncomment and install individually if needed:
+
+# igraph>=0.10.0
+# graph-tool>=2.45.0; python_version >= "3.8"  # Linux/Unix only, complex install
+
+# Molecular analysis libraries
+# rdkit-pypi>=2022.3.1  # Easier to install than rdkit
+# pubchempy>=1.0.4
+# mordred>=1.2.0
+# descriptastorus>=2.6.0
+
+# Geospatial libraries for traffic analysis
+# geopandas>=0.11.0
+# folium>=0.12.0
+# osmnx>=1.2.0
+
+# Additional web frameworks
+# dash>=2.6.0
+# dash-cytoscape>=0.3.0
+# streamlit>=1.12.0
+# bokeh>=2.4.0
+
+# Development and analysis tools
+# jupyter>=1.0.0
+# ipywidgets>=7.7.0
+# pytest>=7.0.0
+# black>=22.0.0
+# flake8>=5.0.0
+
+# Performance libraries
+# numba>=0.56.0
+# cython>=0.29.0

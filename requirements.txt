@@ -1,0 +1,29 @@
+# Core ML Libraries (Essential)
+torch>=2.0.0
+numpy>=1.21.0
+scipy>=1.7.0
+scikit-learn>=1.1.0
+
+# Graph Processing (Essential)
+networkx>=2.8.0
+
+# Data Processing (Essential)
+pandas>=1.5.0
+
+# Visualization (Essential)
+matplotlib>=3.5.0
+seaborn>=0.11.0
+plotly>=5.10.0
+
+# Web Framework (Essential)
+flask>=2.2.0
+flask-cors>=3.0.0
+
+# Scientific Computing (Essential)
+tqdm>=4.64.0
+
+# Optional Enhanced Features (install separately if needed)
+# torch-geometric>=2.3.0
+# rdkit-pypi>=2022.3.1  # Use rdkit-pypi instead of rdkit for easier installation
+# geopandas>=0.11.0
+# folium>=0.12.0

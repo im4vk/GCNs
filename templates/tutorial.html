@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+
+{% block title %}GCN Tutorial - Learn Graph Neural Networks{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<section class="bg-dark text-white py-4">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1><i class="fas fa-graduation-cap"></i> GCN Tutorial</h1>
+                <p class="lead mb-0">Learn Graph Convolutional Networks from theory to implementation</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="{{ url_for('index') }}" class="btn btn-light">
+                    <i class="fas fa-arrow-left"></i> Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container my-4">
+    <!-- Tutorial Navigation -->
+    <div class="row">
+        <div class="col-lg-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-list"></i> Contents</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="#introduction" class="list-group-item list-group-item-action">
+                        1. Introduction to GCNs
+                    </a>
+                    <a href="#math" class="list-group-item list-group-item-action">
+                        2. Mathematical Foundation
+                    </a>
+                    <a href="#implementation" class="list-group-item list-group-item-action">
+                        3. Implementation Details
+                    </a>
+                    <a href="#applications" class="list-group-item list-group-item-action">
+                        4. Real-World Applications
+                    </a>
+                    <a href="#advanced" class="list-group-item list-group-item-action">
+                        5. Advanced Techniques
+                    </a>
+                    <a href="#resources" class="list-group-item list-group-item-action">
+                        6. Further Resources
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tutorial Content -->
+        <div class="col-lg-9">
+            <!-- Introduction -->
+            <section id="introduction" class="result-container">
+                <h2><i class="fas fa-lightbulb"></i> 1. Introduction to Graph Convolutional Networks</h2>
+                
+                <p class="lead">Graph Convolutional Networks (GCNs) are a powerful class of neural networks designed to work with graph-structured data.</p>
+                
+                <h4>What are Graphs?</h4>
+                <p>Graphs are mathematical structures consisting of:</p>
+                <ul>
+                    <li><strong>Nodes (Vertices):</strong> Entities in the network</li>
+                    <li><strong>Edges:</strong> Relationships between entities</li>
+                    <li><strong>Features:</strong> Attributes associated with nodes and edges</li>
+                </ul>
+                
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-info-circle"></i> Why GCNs?</h6>
+                    <p class="mb-0">Traditional neural networks work well with Euclidean data (images, text), but many real-world problems involve non-Euclidean graph structures. GCNs can capture both the structural information of graphs and the features of individual nodes.</p>
+                </div>
+                
+                <h4>Key Concepts</h4>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fas fa-share-alt fa-2x text-primary mb-2"></i>
+                                <h6>Message Passing</h6>
+                                <p class="card-text">Nodes exchange information with their neighbors</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fas fa-layer-group fa-2x text-success mb-2"></i>
+                                <h6>Aggregation</h6>
+                                <p class="card-text">Combine neighbor information meaningfully</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fas fa-compress-arrows-alt fa-2x text-warning mb-2"></i>
+                                <h6>Embedding</h6>
+                                <p class="card-text">Learn low-dimensional representations</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Mathematical Foundation -->
+            <section id="math" class="result-container">
+                <h2><i class="fas fa-calculator"></i> 2. Mathematical Foundation</h2>
+                
+                <h4>Basic GCN Layer</h4>
+                <p>The fundamental GCN operation can be expressed as:</p>
+                
+                <div class="code-block">
+H^(l+1) = σ(D^(-1/2) A D^(-1/2) H^(l) W^(l))
+                </div>
+                
+                <p>Where:</p>
+                <ul>
+                    <li><strong>H^(l)</strong>: Node features at layer l</li>
+                    <li><strong>A</strong>: Adjacency matrix</li>
+                    <li><strong>D</strong>: Degree matrix</li>
+                    <li><strong>W^(l)</strong>: Learnable weight matrix</li>
+                    <li><strong>σ</strong>: Activation function</li>
+                </ul>
+                
+                <h4>Message Passing Framework</h4>
+                <p>GCNs follow a general message passing framework:</p>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>1. Message Function</h6>
+                        <div class="code-block">
+m_ij = φ(h_i, h_j, e_ij)
+                        </div>
+                        <p>Compute messages between connected nodes</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>2. Aggregation Function</h6>
+                        <div class="code-block">
+h'_i = ψ(h_i, □_{j∈N(i)} m_ij)
+                        </div>
+                        <p>Aggregate messages from neighbors</p>
+                    </div>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <strong>Key Insight:</strong> The normalization D^(-1/2) A D^(-1/2) ensures that the magnitude of feature vectors doesn't change drastically during propagation.
+                </div>
+            </section>
+            
+            <!-- Implementation -->
+            <section id="implementation" class="result-container">
+                <h2><i class="fas fa-code"></i> 3. Implementation Details</h2>
+                
+                <h4>Basic GCN Layer in PyTorch</h4>
+                <div class="code-block">
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class GCNLayer(nn.Module):
+    def __init__(self, in_features, out_features):
+        super(GCNLayer, self).__init__()
+        self.linear = nn.Linear(in_features, out_features)
+    
+    def forward(self, x, adj):
+        # Linear transformation
+        x = self.linear(x)
+        
+        # Graph convolution
+        x = torch.mm(adj, x)
+        
+        return F.relu(x)
+                </div>
+                
+                <h4>Complete GCN Model</h4>
+                <div class="code-block">
+class GCNModel(nn.Module):
+    def __init__(self, input_dim, hidden_dim, output_dim):
+        super(GCNModel, self).__init__()
+        self.gcn1 = GCNLayer(input_dim, hidden_dim)
+        self.gcn2 = GCNLayer(hidden_dim, output_dim)
+        self.dropout = nn.Dropout(0.5)
+    
+    def forward(self, x, adj):
+        x = self.gcn1(x, adj)
+        x = self.dropout(x)
+        x = self.gcn2(x, adj)
+        return F.log_softmax(x, dim=1)
+                </div>
+                
+                <div class="alert alert-success">
+                    <h6><i class="fas fa-check-circle"></i> Implementation Tips</h6>
+                    <ul class="mb-0">
+                        <li>Always normalize the adjacency matrix</li>
+                        <li>Add self-loops to include node's own features</li>
+                        <li>Use dropout for regularization</li>
+                        <li>Consider different aggregation functions (mean, max, sum)</li>
+                    </ul>
+                </div>
+            </section>
+            
+            <!-- Applications -->
+            <section id="applications" class="result-container">
+                <h2><i class="fas fa-globe"></i> 4. Real-World Applications</h2>
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h5><i class="fas fa-users text-primary"></i> Social Networks</h5>
+                                <ul>
+                                    <li>Community detection</li>
+                                    <li>Friend recommendation</li>
+                                    <li>Influence analysis</li>
+                                    <li>Fake news detection</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h5><i class="fas fa-dna text-success"></i> Drug Discovery</h5>
+                                <ul>
+                                    <li>Molecular property prediction</li>
+                                    <li>Drug-target interaction</li>
+                                    <li>Toxicity assessment</li>
+                                    <li>Lead optimization</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h5><i class="fas fa-traffic-light text-warning"></i> Transportation</h5>
+                                <ul>
+                                    <li>Traffic flow prediction</li>
+                                    <li>Route optimization</li>
+                                    <li>Demand forecasting</li>
+                                    <li>Infrastructure planning</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h4 class="mt-4">Task Types</h4>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Node-Level Tasks</h6>
+                        <ul>
+                            <li>Node classification</li>
+                            <li>Node regression</li>
+                            <li>Node clustering</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Graph-Level Tasks</h6>
+                        <ul>
+                            <li>Graph classification</li>
+                            <li>Graph generation</li>
+                            <li>Graph similarity</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Advanced Techniques -->
+            <section id="advanced" class="result-container">
+                <h2><i class="fas fa-rocket"></i> 5. Advanced Techniques</h2>
+                
+                <h4>Graph Attention Networks (GAT)</h4>
+                <p>GATs use attention mechanisms to weight neighbor contributions:</p>
+                <div class="code-block">
+α_ij = softmax(LeakyReLU(a^T [W h_i || W h_j]))
+h'_i = σ(Σ_{j∈N(i)} α_ij W h_j)
+                </div>
+                
+                <h4>GraphSAGE</h4>
+                <p>Sample and Aggregate method for inductive learning:</p>
+                <div class="code-block">
+h_N(v) = AGGREGATE({h_u : u ∈ S(N(v))})
+h'_v = σ(W · CONCAT(h_v, h_N(v)))
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="alert alert-info">
+                            <h6>When to use GAT</h6>
+                            <ul class="mb-0">
+                                <li>Different neighbors have varying importance</li>
+                                <li>Need interpretable attention weights</li>
+                                <li>Working with heterogeneous graphs</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="alert alert-success">
+                            <h6>When to use GraphSAGE</h6>
+                            <ul class="mb-0">
+                                <li>Large-scale graphs</li>
+                                <li>Inductive learning required</li>
+                                <li>New nodes appear during inference</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <h4>Recent Advances</h4>
+                <ul>
+                    <li><strong>Graph Transformer:</strong> Applying transformer architecture to graphs</li>
+                    <li><strong>Spectral GCNs:</strong> Using spectral graph theory</li>
+                    <li><strong>Temporal GCNs:</strong> Handling dynamic graphs</li>
+                    <li><strong>Heterogeneous GCNs:</strong> Multiple node/edge types</li>
+                </ul>
+            </section>
+            
+            <!-- Resources -->
+            <section id="resources" class="result-container">
+                <h2><i class="fas fa-book"></i> 6. Further Resources</h2>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>📚 Key Papers</h5>
+                        <ul>
+                            <li><strong>Kipf & Welling (2017):</strong> Semi-Supervised Classification with Graph Convolutional Networks</li>
+                            <li><strong>Veličković et al. (2018):</strong> Graph Attention Networks</li>
+                            <li><strong>Hamilton et al. (2017):</strong> Inductive Representation Learning on Large Graphs</li>
+                            <li><strong>Gilmer et al. (2017):</strong> Neural Message Passing for Quantum Chemistry</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>🛠 Tools & Libraries</h5>
+                        <ul>
+                            <li><strong>PyTorch Geometric:</strong> PyTorch-based GNN library</li>
+                            <li><strong>DGL:</strong> Deep Graph Library</li>
+                            <li><strong>NetworkX:</strong> Graph manipulation in Python</li>
+                            <li><strong>Spektral:</strong> GNNs in TensorFlow/Keras</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <h5>🎓 Courses & Tutorials</h5>
+                        <ul>
+                            <li>CS224W: Machine Learning with Graphs (Stanford)</li>
+                            <li>Graph Neural Networks Course (DeepMind)</li>
+                            <li>PyTorch Geometric Documentation</li>
+                            <li>Distill.pub Graph Neural Networks</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>💻 Practice Datasets</h5>
+                        <ul>
+                            <li><strong>Cora:</strong> Citation network</li>
+                            <li><strong>MUTAG:</strong> Molecular graphs</li>
+                            <li><strong>TU Datasets:</strong> Various graph datasets</li>
+                            <li><strong>OGB:</strong> Open Graph Benchmark</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="alert alert-primary mt-4">
+                    <h5><i class="fas fa-graduation-cap"></i> Next Steps</h5>
+                    <p class="mb-2">Now that you understand the fundamentals, try:</p>
+                    <ol class="mb-0">
+                        <li>Implement a basic GCN from scratch</li>
+                        <li>Experiment with different aggregation functions</li>
+                        <li>Try the interactive demos in this application</li>
+                        <li>Apply GCNs to your own graph data</li>
+                        <li>Explore advanced architectures like GAT and GraphSAGE</li>
+                    </ol>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Smooth scrolling for tutorial navigation
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+                
+                // Update active link
+                document.querySelectorAll('.list-group-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                this.classList.add('active');
+            }
+        });
+    });
+    
+    // Highlight current section
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const id = entry.target.id;
+                const navLink = document.querySelector(`a[href="#${id}"]`);
+                if (navLink) {
+                    document.querySelectorAll('.list-group-item').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    navLink.classList.add('active');
+                }
+            }
+        });
+    }, {
+        rootMargin: '-20% 0px -70% 0px'
+    });
+    
+    // Observe all sections
+    document.querySelectorAll('section[id]').forEach(section => {
+        observer.observe(section);
+    });
+</script>
+{% endblock %}

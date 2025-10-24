@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+
+{% block title %}Molecular Property Prediction - GCN Demo{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<section class="bg-success text-white py-4">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1><i class="fas fa-dna"></i> Molecular Property Prediction</h1>
+                <p class="lead mb-0">Drug discovery and molecular analysis using Graph Convolutional Networks</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="{{ url_for('index') }}" class="btn btn-light">
+                    <i class="fas fa-arrow-left"></i> Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container my-4">
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="control-panel">
+                <h4><i class="fas fa-flask"></i> Molecular Analysis</h4>
+                
+                <!-- SMILES Input -->
+                <div class="mb-4">
+                    <h6>Test Molecule (SMILES)</h6>
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control" id="smiles-input" 
+                               placeholder="Enter SMILES string" value="CCO">
+                        <button class="btn btn-outline-secondary" type="button" onclick="loadExampleMolecule()">
+                            Example
+                        </button>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="predictMolecule()">
+                        <i class="fas fa-search"></i> Predict Properties
+                    </button>
+                </div>
+                
+                <hr>
+                
+                <!-- Property Selection - Dynamically populated with real trained models -->
+                <div class="mb-4">
+                    <h6>Available Properties</h6>
+                    <div id="property-checkboxes">
+                        <div class="text-muted">
+                            <i class="fas fa-spinner fa-spin"></i> Loading available properties...
+                        </div>
+                    </div>
+                    <small class="text-muted">Only properties with real trained GCN models are shown</small>
+                </div>
+                
+                <!-- Example Molecules -->
+                <div class="mb-4">
+                    <h6>Example Molecules</h6>
+                    <div class="list-group">
+                        <button class="list-group-item list-group-item-action" onclick="setMolecule('CCO')">
+                            <strong>Ethanol</strong><br>
+                            <small class="text-muted">CCO</small>
+                        </button>
+                        <button class="list-group-item list-group-item-action" onclick="setMolecule('CC(=O)OC1=CC=CC=C1C(=O)O')">
+                            <strong>Aspirin</strong><br>
+                            <small class="text-muted">CC(=O)OC1=CC=CC=C1C(=O)O</small>
+                        </button>
+                        <button class="list-group-item list-group-item-action" onclick="setMolecule('CN1C=NC2=C1C(=O)N(C(=O)N2C)C')">
+                            <strong>Caffeine</strong><br>
+                            <small class="text-muted">CN1C=NC2=C1C(=O)N(C(=O)N2C)C</small>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Area -->
+        <div class="col-lg-8">
+            <!-- Molecular Structure -->
+            <div class="result-container">
+                <h5><i class="fas fa-atom"></i> Molecular Structure</h5>
+                <div class="text-center p-4" id="molecule-display">
+                    <i class="fas fa-flask fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">Enter a SMILES string to visualize the molecule</p>
+                </div>
+            </div>
+            
+            <!-- Prediction Results -->
+            <div class="result-container" id="prediction-results" style="display: none;">
+                <h5><i class="fas fa-chart-bar"></i> Property Predictions</h5>
+                <div id="predictions-display"></div>
+            </div>
+            
+            <!-- Molecular Descriptors -->
+            <div class="result-container" id="descriptors-results" style="display: none;">
+                <h5><i class="fas fa-list"></i> Molecular Descriptors</h5>
+                <div id="descriptors-display"></div>
+            </div>
+            
+            <!-- ADMET Profile -->
+            <div class="result-container" id="admet-results" style="display: none;">
+                <h5><i class="fas fa-heartbeat"></i> ADMET Profile</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Absorption & Distribution</h6>
+                        <div class="progress mb-2">
+                            <div class="progress-bar" role="progressbar" style="width: 75%">Absorption: 75%</div>
+                        </div>
+                        <div class="progress mb-3">
+                            <div class="progress-bar bg-info" role="progressbar" style="width: 60%">BBB Permeability: 60%</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Metabolism & Excretion</h6>
+                        <div class="progress mb-2">
+                            <div class="progress-bar bg-warning" role="progressbar" style="width: 40%">CYP Inhibition: 40%</div>
+                        </div>
+                        <div class="progress mb-3">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: 85%">Clearance: 85%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Load available properties on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadAvailableProperties();
+    });
+    
+    async function loadAvailableProperties() {
+        try {
+            const response = await fetch('/api/molecular/available_properties');
+            const result = await response.json();
+            
+            if (result.success) {
+                displayAvailableProperties(result.available_properties);
+            } else {
+                document.getElementById('property-checkboxes').innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        No trained models available yet. Train a model first by making a prediction.
+                    </div>
+                `;
+            }
+        } catch (error) {
+            console.error('Error loading properties:', error);
+            document.getElementById('property-checkboxes').innerHTML = `
+                <div class="text-muted">
+                    Properties will be available after first prediction
+                </div>
+            `;
+        }
+    }
+    
+    function displayAvailableProperties(properties) {
+        const container = document.getElementById('property-checkboxes');
+        
+        if (Object.keys(properties).length === 0) {
+            container.innerHTML = `
+                <div class="text-muted">
+                    No trained models available. Make a prediction to train models automatically.
+                </div>
+            `;
+            return;
+        }
+        
+        let html = '';
+        for (const [propKey, propInfo] of Object.entries(properties)) {
+            html += `
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="${propKey}" checked>
+                    <label class="form-check-label" for="${propKey}">
+                        <strong>${propInfo.name}</strong>
+                        <br><small class="text-muted">${propInfo.description}</small>
+                    </label>
+                </div>
+            `;
+        }
+        
+        container.innerHTML = html;
+    }
+    
+    function setMolecule(smiles) {
+        document.getElementById('smiles-input').value = smiles;
+        predictMolecule();
+    }
+    
+    function loadExampleMolecule() {
+        const examples = [
+            'CCO',  // Ethanol
+            'CC(=O)OC1=CC=CC=C1C(=O)O',  // Aspirin
+            'CN1C=NC2=C1C(=O)N(C(=O)N2C)C',  // Caffeine
+            'CC(C)CC1=CC=C(C=C1)C(C)C(=O)O',  // Ibuprofen
+            'CN(C)CCOC1=CC=C(C=C1)C2=C(C3=CC=CC=C3OC2=O)C4=CC=CC=C4'  // Complex molecule
+        ];
+        
+        const randomSmiles = examples[Math.floor(Math.random() * examples.length)];
+        document.getElementById('smiles-input').value = randomSmiles;
+    }
+    
+    async function predictMolecule() {
+        const smiles = document.getElementById('smiles-input').value.trim();
+        
+        if (!smiles) {
+            showAlert('Please enter a SMILES string', 'warning');
+            return;
+        }
+        
+        // Show loading state
+        document.getElementById('molecule-display').innerHTML = `
+            <div class="text-center p-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">Predicting molecular properties...</p>
+            </div>
+        `;
+        
+        try {
+            // First ensure we have a trained model - load data and train if needed
+            await ensureModelTrained();
+            
+            // Make prediction API call
+            const response = await fetch('/api/molecular/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ smiles: smiles })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                displayRealPredictions(result, smiles);
+                // Refresh available properties after successful prediction (models may have been trained)
+                loadAvailableProperties();
+                showAlert('Molecular property prediction completed!', 'success');
+            } else {
+                throw new Error(result.error || 'Prediction failed');
+            }
+            
+        } catch (error) {
+            console.error('Prediction error:', error);
+            document.getElementById('molecule-display').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    Error predicting molecular properties: ${error.message}
+                </div>
+            `;
+            showAlert('Prediction failed: ' + error.message, 'danger');
+        }
+    }
+    
+    async function ensureModelTrained() {
+        try {
+            // Check if we already have trained models
+            const availableResponse = await fetch('/api/molecular/available_properties');
+            const availableResult = await availableResponse.json();
+            
+            if (availableResult.success && availableResult.count > 0) {
+                console.log(`✅ Found ${availableResult.count} trained models, skipping training`);
+                return; // Skip training if models already exist
+            }
+            
+            console.log('⚠️  No trained models found, loading data and training...');
+            
+            // Only load data and train if no models exist
+            await fetch('/api/molecular/load_data', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ num_molecules: 100 })
+            });
+            
+            // Train the model quickly (only if needed)
+            await fetch('/api/molecular/train_model', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    property_name: 'solubility',
+                    epochs: 10 
+                })
+            });
+            
+        } catch (error) {
+            console.warn('Model training setup failed:', error);
+        }
+    }
+    
+    function displayRealPredictions(result, smiles) {
+        const predictions = result.predictions;
+        const moleculeImage = result.molecule_image;
+        
+        // Show molecular structure
+        document.getElementById('molecule-display').innerHTML = `
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">Molecule: ${smiles}</h6>
+                    ${moleculeImage ? 
+                        `<img src="data:image/png;base64,${moleculeImage}" class="img-fluid" alt="Molecular structure">` :
+                        `<div class="alert alert-info">
+                            <i class="fas fa-molecule"></i> 
+                            Molecular structure visualization (${smiles})
+                        </div>`
+                    }
+                </div>
+            </div>
+        `;
+        
+        // Show real prediction results
+        document.getElementById('prediction-results').style.display = 'block';
+        
+        let predictionCards = '';
+        let propertyCount = 0;
+        
+        // Create cards for each predicted property
+        for (const [property, value] of Object.entries(predictions)) {
+            const displayName = property.charAt(0).toUpperCase() + property.slice(1).replace('_', ' ');
+            const formattedValue = typeof value === 'number' ? value.toFixed(3) : value;
+            
+            predictionCards += `
+                <div class="col-md-${propertyCount < 4 ? '3' : '4'}">
+                    <div class="metric-card">
+                        <div class="metric-value">${formattedValue}</div>
+                        <div class="metric-label">${displayName}</div>
+                    </div>
+                </div>
+            `;
+            propertyCount++;
+        }
+        
+        document.getElementById('predictions-display').innerHTML = `
+            <div class="row">
+                ${predictionCards}
+            </div>
+            <div class="alert alert-success mt-3">
+                <h6><i class="fas fa-check-circle"></i> Real GCN Prediction Complete</h6>
+                <p class="mb-0">These predictions were generated by your trained Graph Convolutional Network model 
+                analyzing the molecular graph structure of <strong>${smiles}</strong>. The model was trained on real molecular datasets.</p>
+            </div>
+        `;
+        
+        // Show simplified descriptors (real ones would need additional API)
+        document.getElementById('descriptors-results').style.display = 'block';
+        document.getElementById('descriptors-display').innerHTML = `
+            <div class="alert alert-info">
+                <h6><i class="fas fa-info-circle"></i> Molecular Analysis</h6>
+                <p><strong>SMILES:</strong> ${smiles}</p>
+                <p><strong>Predicted Properties:</strong> ${Object.keys(predictions).join(', ')}</p>
+                <p><strong>Model:</strong> Graph Convolutional Network trained on real molecular data</p>
+            </div>
+        `;
+        
+        // Hide ADMET profile for now (would need additional model training)
+        document.getElementById('admet-results').style.display = 'none';
+        
+        addFadeInAnimation();
+    }
+</script>
+{% endblock %}
